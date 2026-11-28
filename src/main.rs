@@ -1,4 +1,5 @@
 mod jetbrains;
+mod nautilus;
 
 use crate::jetbrains::JetBrainsProduct;
 use std::{
@@ -410,6 +411,8 @@ fn find_window_location(client: Client) -> Option<PathBuf> {
 
         let path = expanduser::expanduser(path).ok()?.parent()?.to_owned();
         Some(path)
+    } else if client.initial_class == "org.gnome.Nautilus" {
+        nautilus::get_nautilus(client.address)
     } else if let Some(class) = client.initial_class.strip_prefix("jetbrains-")
         && client.class == client.initial_class
         && client.initial_title.is_empty()

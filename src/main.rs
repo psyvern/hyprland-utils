@@ -2,13 +2,7 @@ mod jetbrains;
 mod nautilus;
 
 use crate::jetbrains::JetBrainsProduct;
-use std::{
-    fmt::Display,
-    io::Write,
-    path::{Path, PathBuf},
-    process::Stdio,
-    str::FromStr,
-};
+use std::{fmt::Display, io::Write, path::Path, process::Stdio, str::FromStr};
 
 use chrono::Local;
 use clap::{Parser, Subcommand, ValueEnum};
@@ -19,6 +13,7 @@ use hyprland::{
     shared::{HyprData, HyprDataActive, HyprDataActiveOptional},
 };
 use itertools::Itertools;
+use url::Url;
 
 #[derive(Debug, Parser)]
 #[command(version, about, long_about = None)]
@@ -387,20 +382,17 @@ fn screenshot(mode: ScreenshotMode) -> HResult<()> {
     Ok(())
 }
 
-fn find_window_location(client: Client) -> Option<PathBuf> {
+fn find_window_location(client: Client) -> Option<Url> {
     if client.initial_class == "com.mitchellh.ghostty" {
         let mut title = client.title.rsplit(' ');
 
         let mut string = String::from(title.next().unwrap_or(""));
         while !(string.starts_with('/') || string.starts_with('~')) {
-            if let Some(part) = title.next() {
-                string = format!("{part} {string}");
-            } else {
-                return None;
-            }
+            let part = title.next()?;
+            string = format!("{part} {string}");
         }
 
-        expanduser::expanduser(string).ok()
+        Some(Url::from_file_path(expanduser::expanduser(string).ok()?).ok()?)
     } else if client.initial_class == "blender" {
         let path = client
             .title
@@ -409,7 +401,7 @@ fn find_window_location(client: Client) -> Option<PathBuf> {
             .rsplit_once("] - Blender")?
             .0;
 
-        let path = expanduser::expanduser(path).ok()?.parent()?.to_owned();
+        let path = Url::from_file_path(expanduser::expanduser(path).ok()?.parent()?).ok()?;
         Some(path)
     } else if client.initial_class == "org.gnome.Nautilus" {
         nautilus::get_nautilus(client.address)
@@ -417,7 +409,9 @@ fn find_window_location(client: Client) -> Option<PathBuf> {
         && client.class == client.initial_class
         && client.initial_title.is_empty()
     {
-        JetBrainsProduct::parse(class).and_then(|x| x.find_location(&client.title))
+        JetBrainsProduct::parse(class)?
+            .find_location(&client.title)
+            .and_then(|x| Url::from_file_path(x).ok())
     } else {
         None
     }
@@ -430,7 +424,10 @@ fn new_terminal() -> HResult<()> {
         return Ok(());
     };
 
-    if let Some(path) = find_window_location(client) {
+    if let Some(url) = find_window_location(client)
+        && url.scheme() == "file"
+        && let Ok(path) = url.to_file_path()
+    {
         let error = exec::Command::new("ghostty")
             .arg("+new-window")
             .arg(format!("--working-directory={}", path.to_string_lossy()))
@@ -452,7 +449,7 @@ fn new_explorer() -> HResult<()> {
     if let Some(path) = find_window_location(client) {
         let error = exec::Command::new("nautilus")
             .arg("--new-window")
-            .arg(path)
+            .arg(path.to_string())
             .exec();
 
         println!("{error:?}");

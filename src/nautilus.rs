@@ -1,7 +1,8 @@
-use std::{collections::HashMap, path::PathBuf};
+use std::collections::HashMap;
 
 use hyprland::shared::{Address, HyprData};
 use itertools::Itertools;
+use url::Url;
 use zbus::{Connection, Result, proxy};
 
 #[proxy(
@@ -14,7 +15,7 @@ trait FileManager {
     fn open_windows_with_locations(&self) -> Result<HashMap<String, Vec<String>>>;
 }
 
-pub fn get_nautilus(address: Address) -> Option<PathBuf> {
+pub fn get_nautilus(address: Address) -> Option<Url> {
     let mut clients = hyprland::data::Clients::get()
         .ok()?
         .into_iter()
@@ -39,7 +40,7 @@ pub fn get_nautilus(address: Address) -> Option<PathBuf> {
                         Some((k, v))
                     })
                     .sorted_by_key(|(x, _)| *x)
-                    .flat_map(|(_, x)| x.first().map(PathBuf::from))
+                    .flat_map(|(_, x)| x.first().and_then(|x| x.parse().ok()))
                     .nth(index)
             })
         })

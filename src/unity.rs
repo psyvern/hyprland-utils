@@ -20,7 +20,6 @@ pub fn get_unity_project(title: &str) -> Option<PathBuf> {
     let path = dirs::config_dir()?
         .join("unityhub")
         .join("projects-v1.json");
-    println!("{path:?}");
     let file = File::open(path).ok()?;
     let projects: Projects = serde_json::from_reader(file).unwrap();
 

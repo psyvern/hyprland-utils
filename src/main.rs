@@ -1,6 +1,7 @@
 mod jetbrains;
 mod nautilus;
 mod unity;
+mod vscode;
 
 use crate::jetbrains::JetBrainsProduct;
 use std::{fmt::Display, io::Write, path::Path, process::Stdio, str::FromStr};
@@ -402,9 +403,11 @@ fn find_window_location(client: Client) -> Option<Url> {
         Some(path)
     } else if client.initial_class == "org.gnome.Nautilus" {
         nautilus::get_nautilus(client.address)
+    } else if client.initial_class == "codium" {
+        let dir_name = client.title.split(" - ").nth(1)?;
+        vscode::from_dir_name(dir_name)
     } else if client.initial_class.starts_with("Unity-") {
         let title = client.title.split(" - ").nth(1)?;
-        println!("{title}");
         Url::from_file_path(unity::get_unity_project(title)?).ok()
     } else if let Some(class) = client.initial_class.strip_prefix("jetbrains-")
         && client.class == client.initial_class

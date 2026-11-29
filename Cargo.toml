@@ -9,7 +9,6 @@ clap = { version = "4.5.24", features = ["derive"] }
 dirs = "7.0.0"
 exec = "0.3.1"
 expanduser = "1.2.2"
-homedir = "0.3.4"
 hyprland = { git = "https://github.com/elafarge/hyprland-rs", branch = "fix/workspace-json-id" } # https://github.com/hyprland-community/hyprland-rs/pull/400
 itertools = "0.14.0"
 notify-rust = "4.11.5"

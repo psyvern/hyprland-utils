@@ -311,12 +311,8 @@ fn save_geometry(path: &Path, geometry: Geometry) {
 
 fn screenshot(mode: ScreenshotMode) -> HResult<()> {
     let file = Local::now().format("%Y-%m-%d_%H-%M-%S.png").to_string();
-    let directory = homedir::my_home()
-        .unwrap()
-        .unwrap()
-        .join("Pictures")
-        .join("screenshots");
-    let path = directory.clone().join(&file);
+    let directory = dirs::picture_dir().unwrap().join("screenshots");
+    let path = directory.join(&file);
 
     std::fs::create_dir_all(&directory).unwrap();
 

@@ -6,7 +6,7 @@ use serde::Deserialize;
 #[serde(rename_all = "camelCase")]
 struct Project {
     title: String,
-    last_modified: u64,
+    last_modified: Option<u64>,
     path: PathBuf,
 }
 
